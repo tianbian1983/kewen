@@ -10,9 +10,10 @@ variables:
   TARGET_BRANCH: master
 
 triggers:
+  trigger: auto
   schedule:
-    # 5 段式 cron：分 时 日 月 周；按北京时间 02:00，若页面显示 10:00 则改 18
-    - cron: '0 2 * * ?'
+    # Quartz 6 段式：秒 分 时 日 月 周；UTC 18:00 = 北京时间次日 02:00
+    - cron: '0 0 18 * * ?'
 
 stages:
   - stage: update
