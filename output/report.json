@@ -10,36 +10,36 @@
     },
     "ChinaIPTV 自动更新（含湖南地方台）": {
       "mode": "online",
-      "entries": 63
+      "entries": 64
     },
     "Tvlist 国内电视台（含大量市级/县级地方台）": {
       "mode": "online",
       "entries": 1063
     }
   },
-  "raw_entries": 1595,
+  "raw_entries": 1596,
   "filtered_out": 77,
-  "unique_candidates": 1496,
+  "unique_candidates": 1497,
   "probe_breakdown": {
-    "ok_1080": 189,
-    "ok_720": 78,
-    "non_hd": 185,
-    "unknown_res": 277,
-    "failed": 764
+    "ok_1080": 196,
+    "ok_720": 73,
+    "non_hd": 176,
+    "unknown_res": 286,
+    "failed": 763
   },
-  "channels_alive": 209,
-  "urls_alive": 312,
+  "channels_alive": 211,
+  "urls_alive": 314,
   "groups": {
     "央视频道": 18,
-    "省级卫视": 33,
-    "地方台": 158
+    "省级卫视": 34,
+    "地方台": 159
   },
   "resolution_filter": "1080p_prefer_720p_fallback",
-  "verified_1080p_urls": 190,
-  "verified_720p_urls": 79,
-  "hint_only_hd_urls": 137,
+  "verified_1080p_urls": 197,
+  "verified_720p_urls": 74,
+  "hint_only_hd_urls": 146,
   "merge_sources": true,
-  "elapsed_sec": 241.2,
-  "generated_at": "2026-12-24 19:42:54",
+  "elapsed_sec": 201.9,
+  "generated_at": "2026-12-25 02:03:44",
   "probe_enabled": true
 }
