@@ -9,6 +9,10 @@ variables:
   OWNER_NAME: ckw1983
   TARGET_BRANCH: master
 
+# 关联项目「通用变量」中的密文变量 IPTV_TOKEN，流水线才会替换为真实值
+ref_variable:
+  - IPTV_TOKEN
+
 triggers:
   trigger: auto
   schedule:
