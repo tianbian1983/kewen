@@ -139,10 +139,14 @@ def quality_score(name):
     return 3
 
 
-def hint_1080(entry):
-    """上游列表自带的清晰度标注（如 best-fan 的 CCTV1[1080][S]），作为探测失败时的兜底证据。"""
+def hint_resolution(entry):
+    """上游列表自带的清晰度标注（如 best-fan 的 CCTV1[1080][S] / [720]），作为探测失败时的兜底证据。"""
     s = (entry["attrs"].get("tvg-name", "") + " " + entry["display"] + " " + entry["attrs"].get("group-title", "")).upper()
-    return bool(re.search(r"\[1080\]|1080P?\b", s)) and not re.search(r"\[(720|576|540|406|404|270)\]", s)
+    if re.search(r"\[(720|576|540|406|404|270)\]|\b720P?\b", s):
+        return 720
+    if re.search(r"\[1080\]|1080P?\b", s):
+        return 1080
+    return None
 
 
 def normalize(raw_name):
@@ -274,15 +278,43 @@ def probe_one(item):
     return (url, referer, False, 99999, 0, 0, None, None, url)
 
 
-def is_1080p(item, cfg):
-    """只保留 1080P：以真实分辨率为准，探测不到时可用上游 [1080] 标注兜底。"""
+def allowed_heights(cfg):
+    """按优先级返回允许的分辨率，默认 1080P 优先、720P 兜底。"""
     rcfg = cfg.get("resolution", {})
-    target = int(rcfg.get("target_height", 1080))
+    hs = rcfg.get("target_heights")
+    if isinstance(hs, list) and hs:
+        return [int(x) for x in hs]
+    heights = [int(rcfg.get("target_height", 1080))]
+    fb = rcfg.get("fallback_height")
+    if fb:
+        heights.append(int(fb))
+    return heights
+
+
+def match_height(h, heights, tol):
+    """把实测高度归入允许的标准分辨率；不匹配返回 None。"""
+    if h is None:
+        return None
+    h = int(h)
+    for t in heights:
+        if abs(h - t) <= tol:
+            return t
+    return None
+
+
+def is_hd(item, cfg):
+    """优先 1080P，无 1080P 时允许 720P；以实测分辨率为准，探测不到时用上游标注兜底。"""
+    rcfg = cfg.get("resolution", {})
+    heights = allowed_heights(cfg)
     tol = int(rcfg.get("tolerance", 8))
     h = item.get("height")
     if h is not None:
-        return abs(int(h) - target) <= tol and int(item.get("width") or 0) >= 1280
-    return bool(rcfg.get("allow_hint_fallback", True) and item.get("hint_1080"))
+        matched = match_height(h, heights, tol)
+        if not matched:
+            return False
+        min_width = 1280 if matched >= 1080 else 960
+        return int(item.get("width") or 0) >= min_width
+    return bool(rcfg.get("allow_hint_fallback", True) and item.get("hint_height") in heights)
 
 
 def build(cfg, do_probe=True):
@@ -311,6 +343,7 @@ def build(cfg, do_probe=True):
             if key in seen_urls:
                 continue
             seen_urls.add(key)
+            hint_h = hint_resolution(e)
             channels[canonical].append({
                 "url": e["url"],
                 "referer": referer_from_vlc(e["vlc"]),
@@ -319,9 +352,9 @@ def build(cfg, do_probe=True):
                 "max_candidates": src.get("max_candidates", cfg["max_candidates_per_channel"]),
                 "delay_hint": parse_response_ms(e["attrs"]),
                 "quality": q,
-                "hint_1080": hint_1080(e),
+                "hint_height": hint_h,
                 "score": src["priority"] * 1000 + parse_response_ms(e["attrs"]) + q * 150
-                         - (400 if hint_1080(e) else 0)
+                         - (400 if hint_h == 1080 else 150 if hint_h == 720 else 0)
                          + (0 if e["url"].startswith("https://") else 60),
             })
     stats["unique_candidates"] = sum(len(v) for v in channels.values())
@@ -357,21 +390,29 @@ def build(cfg, do_probe=True):
                 if done % 200 == 0:
                     log(f"  已测 {done}/{len(probe_list)}")
 
-    probe_fail = probe_unknown = probe_non1080 = probe_ok = 0
+    heights = allowed_heights(cfg)
+    tol = int(cfg.get("resolution", {}).get("tolerance", 8))
+    probe_fail = probe_unknown = probe_non_hd = 0
+    probe_by_height = defaultdict(int)
     for ok, elapsed, status, size, width, height, final_url in probe_results.values():
         if not ok:
             probe_fail += 1
         elif height is None:
             probe_unknown += 1
-        elif abs(int(height) - 1080) <= int(cfg.get("resolution", {}).get("tolerance", 8)):
-            probe_ok += 1
         else:
-            probe_non1080 += 1
-    stats["probe_breakdown"] = {"ok_1080": probe_ok, "non_1080": probe_non1080,
+            m = match_height(height, heights, tol)
+            if m:
+                probe_by_height[m] += 1
+            else:
+                probe_non_hd += 1
+    stats["probe_breakdown"] = {"ok_1080": probe_by_height.get(1080, 0),
+                                "ok_720": probe_by_height.get(720, 0),
+                                "non_hd": probe_non_hd,
                                 "unknown_res": probe_unknown, "failed": probe_fail}
 
     result = {}
     verified = hint_only = 0
+    verified_by_height = defaultdict(int)
     for name, items in channels.items():
         valid = []
         for it in items:
@@ -380,13 +421,22 @@ def build(cfg, do_probe=True):
             if ok or not do_probe:
                 cand = {**it, "latency": elapsed, "status": status, "bytes": size,
                         "width": width, "height": height, "out_url": final_url}
-                if is_1080p(cand, cfg):
+                if is_hd(cand, cfg):
                     valid.append(cand)
                     if height is not None:
                         verified += 1
+                        verified_by_height[match_height(height, heights, tol)] += 1
                     else:
                         hint_only += 1
-        valid.sort(key=lambda x: (0 if x["height"] is not None else 1, x["latency"], x["quality"]))
+
+        def rank(x):
+            m = match_height(x.get("height"), heights, tol)
+            if m is None:
+                m = x.get("hint_height")
+            tier = heights.index(m) if m in heights else len(heights)
+            return (tier, 0 if x.get("height") is not None else 1, x["latency"], x["quality"])
+
+        valid.sort(key=rank)
         if valid:
             result[name] = valid[:cfg["max_urls_per_channel"]]
     result = dict(sorted(result.items(), key=lambda kv: ({"央视频道": 0, "省级卫视": 1, "地方台": 2, "国内其他": 3}[classify(kv[0])], kv[0])))
@@ -403,9 +453,10 @@ def build(cfg, do_probe=True):
         "channels_alive": len(result),
         "urls_alive": alive,
         "groups": dict(groups),
-        "resolution_filter": "1080p_only",
-        "verified_1080p_urls": verified,
-        "hint_only_1080p_urls": hint_only,
+        "resolution_filter": "1080p_prefer_720p_fallback",
+        "verified_1080p_urls": verified_by_height.get(1080, 0),
+        "verified_720p_urls": verified_by_height.get(720, 0),
+        "hint_only_hd_urls": hint_only,
         "merge_sources": bool(cfg.get("merge_sources", True)),
         "elapsed_sec": round(time.monotonic() - t_start, 1),
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -413,7 +464,7 @@ def build(cfg, do_probe=True):
     })
     with open(os.path.join(out_dir, "report.json"), "w", encoding="utf-8") as f:
         json.dump(stats, f, ensure_ascii=False, indent=2)
-    log(f"完成：{len(result)} 个 1080P 频道 / {alive} 条可用线路（实测确认 {verified}、标注兜底 {hint_only}），耗时 {stats['elapsed_sec']}s")
+    log(f"完成：{len(result)} 个高清频道 / {alive} 条可用线路（实测 1080P {verified_by_height.get(1080, 0)}、实测 720P {verified_by_height.get(720, 0)}、标注兜底 {hint_only}），耗时 {stats['elapsed_sec']}s")
     log(f"输出目录：{out_dir}")
     return stats
 
