@@ -49,7 +49,9 @@
   "max_candidates_per_channel": 24,
   "max_urls_per_channel": 3,
   "resolution": {
+    "target_heights": [1080, 720],
     "target_height": 1080,
+    "fallback_height": 720,
     "tolerance": 8,
     "allow_hint_fallback": true
   },
