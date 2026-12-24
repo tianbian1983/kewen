@@ -31,11 +31,11 @@ stages:
         pythonVersion: '3.11'
         commands:
           - |
-            export GITEE_TOKEN='${{IPTV_TOKEN}}'
+            export GITEE_TOKEN="${IPTV_TOKEN}"
             export GITEE_REPO_URL='${REPO_URL}'
             export GITEE_USERNAME='${OWNER_NAME}'
             export GITEE_BRANCH='${TARGET_BRANCH}'
-            if [ -z "$GITEE_TOKEN" ] || [ "$GITEE_TOKEN" = '${{IPTV_TOKEN}}' ]; then
+            if [ -z "$GITEE_TOKEN" ]; then
               echo 'ERROR: please add ciphertext variable IPTV_TOKEN in Gitee Go'
               exit 1
             fi
