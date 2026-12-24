@@ -29,6 +29,6 @@ stages:
         pythonVersion: '3.11'
         commands:
           - export GITEE_TOKEN='${{GITEE_TOKEN}}'
-          - test -n "$GITEE_TOKEN" || { echo "ERROR: 请先在仓库设置中添加私密变量 GITEE_TOKEN"; exit 1; }
+          - case "$GITEE_TOKEN" in ''|'${{GITEE_TOKEN}}') echo "ERROR: 请先在仓库设置 -> 变量设置中添加私密变量 GITEE_TOKEN"; exit 1;; esac
           - python3 build.py || python build.py
           - python3 push_gitee.py || python push_gitee.py
