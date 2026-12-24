@@ -1,5 +1,5 @@
 # Gitee Go 云端定时流水线：每天凌晨 02:00 重建并推送中国大陆 IPTV 播放列表
-# 需在 Gitee Go 页面「全局参数」中新增密文参数 GITEE_TOKEN（私人令牌，projects 权限）
+# 需在 Gitee Go 页面「通用变量」中新增密文变量 IPTV_TOKEN（私人令牌，projects 权限）
 version: '1.0'
 name: iptv-daily
 displayName: 中国大陆 IPTV 源每日更新
@@ -27,12 +27,12 @@ stages:
         pythonVersion: '3.11'
         commands:
           - |
-            export GITEE_TOKEN='${{GITEE_TOKEN}}'
+            export GITEE_TOKEN='${{IPTV_TOKEN}}'
             export GITEE_REPO_URL='${REPO_URL}'
             export GITEE_USERNAME='${OWNER_NAME}'
             export GITEE_BRANCH='${TARGET_BRANCH}'
-            if [ -z "$GITEE_TOKEN" ] || [ "$GITEE_TOKEN" = '${{GITEE_TOKEN}}' ]; then
-              echo 'ERROR: please add ciphertext global parameter GITEE_TOKEN in Gitee Go'
+            if [ -z "$GITEE_TOKEN" ] || [ "$GITEE_TOKEN" = '${{IPTV_TOKEN}}' ]; then
+              echo 'ERROR: please add ciphertext variable IPTV_TOKEN in Gitee Go'
               exit 1
             fi
             python3 build.py || python build.py
