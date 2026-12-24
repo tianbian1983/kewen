@@ -1,0 +1,62 @@
+{
+  "province": "",
+  "isp": "",
+  "only_mainland": true,
+  "exclude_groups": ["港澳台", "香港", "澳门", "台湾", "国际", "国外", "海外", "付费", "外语", "广播", "电台"],
+  "exclude_keywords": [
+    "香港", "澳门", "台湾", "Hong Kong", "Macao", "Taiwan", "TVB", "HK", "凤凰",
+    "CGTN", "CGNT", "VOA", "BBC", "CNN", "NHK", "FOX", "Discovery", "国家地理", "HBO",
+    "付费", "VIP", "成人", "色情", "轮播", "测试", "广告", "Geo-blocked", "Not 24/7", "Expired"
+  ],
+  "channel_blacklist": [],
+  "channel_whitelist": [],
+  "sources": [
+    {
+      "name": "best-fan 国内央视+卫视（每日检测）",
+      "url": "https://cdn.jsdelivr.net/gh/best-fan/iptv-sources@master/cn_all_status.m3u8",
+      "local": "upstream/bestfan.m3u8",
+      "priority": 1
+    },
+    {
+      "name": "ChinaIPTV 国内频道",
+      "url": "https://cdn.jsdelivr.net/gh/hujingguang/ChinaIPTV@main/cnTV2_GuoNei.m3u8",
+      "local": "upstream/hujing_cn.m3u8",
+      "priority": 2
+    },
+    {
+      "name": "ChinaIPTV 自动更新（含湖南地方台）",
+      "url": "https://cdn.jsdelivr.net/gh/hujingguang/ChinaIPTV@main/cnTV_AutoUpdate.m3u8",
+      "local": "upstream/hujing_auto.m3u8",
+      "priority": 3
+    },
+    {
+      "name": "Tvlist 国内电视台（含大量市级/县级地方台）",
+      "url": "https://cdn.jsdelivr.net/gh/imDazui/Tvlist-awesome-m3u-m3u8@master/m3u/%E5%9B%BD%E5%86%85%E7%94%B5%E8%A7%86%E5%8F%B0202509.m3u",
+      "local": "upstream/imdazui_cn.m3u",
+      "priority": 4,
+      "max_candidates": 2
+    },
+    {
+      "name": "iptv-org 中国大陆（默认关闭，混有境外/地理限制）",
+      "url": "https://cdn.jsdelivr.net/gh/iptv-org/iptv@master/streams/cn.m3u",
+      "local": "upstream/iptvorg_cn.m3u",
+      "priority": 9,
+      "enabled": false
+    }
+  ],
+  "epg_url": "https://cdn.jsdelivr.net/gh/fanmingming/live@main/e.xml",
+  "logo_base": "https://cdn.jsdelivr.net/gh/fanmingming/live@main/tv/",
+  "max_candidates_per_channel": 12,
+  "max_urls_per_channel": 3,
+  "probe": {
+    "enabled": true,
+    "timeout": 8,
+    "workers": 40
+  },
+  "subscribe_urls_for_docker": [
+    "https://cdn.jsdelivr.net/gh/best-fan/iptv-sources@master/cn_all_status.m3u8",
+    "https://cdn.jsdelivr.net/gh/hujingguang/ChinaIPTV@main/cnTV2_GuoNei.m3u8",
+    "https://cdn.jsdelivr.net/gh/imDazui/Tvlist-awesome-m3u-m3u8@master/m3u/%E5%9B%BD%E5%86%85%E7%94%B5%E8%A7%86%E5%8F%B0202509.m3u"
+  ],
+  "output_dir": "output"
+}
