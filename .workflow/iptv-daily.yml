@@ -16,8 +16,8 @@ ref_variable:
 triggers:
   trigger: auto
   schedule:
-    # Quartz 6 段式：秒 分 时 日 月 周；UTC 18:00 = 北京时间次日 02:00
-    - cron: '0 0 18 * * ?'
+    # Quartz 6 段式：秒 分 时 日 月 周；已实测按北京时间执行，02:00 = 每天凌晨 2 点
+    - cron: '0 0 2 * * ?'
 
 stages:
   - stage: update
