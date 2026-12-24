@@ -73,24 +73,29 @@ def http_get(url, timeout=20, referer=None, max_bytes=None):
 
 
 def fetch_source(src):
-    """优先联网拉取，失败时使用本地缓存；成功则刷新缓存。"""
+    """优先联网拉取（带重试），失败时使用本地缓存；成功则刷新缓存。"""
     local = os.path.join(BASE_DIR, src["local"]) if src.get("local") else None
-    try:
-        data, _, _ = http_get(src["url"], timeout=20)
-        text = data.decode("utf-8-sig", errors="replace")
-        if "#EXTINF" not in text:
-            raise ValueError("返回内容不是播放列表")
-        if local:
-            os.makedirs(os.path.dirname(local), exist_ok=True)
-            with open(local, "w", encoding="utf-8") as f:
-                f.write(text)
-        return text, "online"
-    except Exception as e:
-        if local and os.path.exists(local):
-            with open(local, encoding="utf-8-sig", errors="replace") as f:
-                return f.read(), "cache"
-        log(f"  [跳过] {src['name']}: {e}")
-        return "", "failed"
+    last_err = None
+    for attempt in range(3):
+        try:
+            data, _, _ = http_get(src["url"], timeout=30)
+            text = data.decode("utf-8-sig", errors="replace")
+            if "#EXTINF" not in text:
+                raise ValueError("返回内容不是播放列表")
+            if local:
+                os.makedirs(os.path.dirname(local), exist_ok=True)
+                with open(local, "w", encoding="utf-8") as f:
+                    f.write(text)
+            return text, "online"
+        except Exception as e:
+            last_err = e
+            if attempt < 2:
+                time.sleep(1.0 * (attempt + 1))
+    if local and os.path.exists(local):
+        with open(local, encoding="utf-8-sig", errors="replace") as f:
+            return f.read(), "cache"
+    log(f"  [跳过] {src['name']}: {last_err}")
+    return "", "failed"
 
 
 def parse_m3u(text, source_name, priority):
