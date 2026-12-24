@@ -1,0 +1,21 @@
+# 在 iptv-cn/docker 目录下运行：docker compose up -d
+# 首次启动后访问 http://<你的IP>:8080/m3u 获取订阅地址
+services:
+  iptv-api:
+    image: guovern/iptv-api:latest
+    container_name: iptv-api-cn
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+
+    ports:
+      - "${PORT:-8080}:8080"
+
+    volumes:
+      - ./config:/iptv-api/config
+      - ./output:/iptv-api/output
+
+    environment:
+      # 改成 NAS/服务器的实际局域网或公网地址，例如 http://192.168.1.10:8080
+      PUBLIC_URL: "${PUBLIC_URL:-}"
+      TZ: "Asia/Shanghai"
