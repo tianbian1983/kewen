@@ -351,7 +351,10 @@ def _resolve_media(url, text, referer, timeout, segment_bytes, max_segments, dep
     origin_base = origin_base or url
     variants = _master_variants(text, url)
     if variants:
+        # 优先 1080P 子流；没有 1080P 时回落 720P
         target = [v for v in variants if 1070 <= v[1] <= 1090]
+        if not target:
+            target = [v for v in variants if 710 <= v[1] <= 730]
         if not target:
             return url, None
         w, h, sub_url = target[0]
@@ -363,7 +366,7 @@ def _resolve_media(url, text, referer, timeout, segment_bytes, max_segments, dep
                                           segment_bytes, max_segments, depth + 1, origin_base)
                 if wh:
                     return furl, wh
-            return sub_url, (1920, 1080)
+            return sub_url, (w, h)
         except Exception:
             return url, None
     # 代理型播放列表（如 url.php?id=...）里的相对分片应以原始 .m3u8 路径为基准
@@ -391,7 +394,7 @@ def detect_stream(url, referer=None, timeout=8, segment_bytes=262144, max_segmen
     返回 dict：
       ok: 是否为有效流
       width / height: 解析到的分辨率（可能为 None）
-      final_url: 若 master playlist 选择了 1080P 子流，返回该子流地址，否则原地址
+      final_url: 若 master playlist 选择了 1080P（或回落的 720P）子流，返回该子流地址，否则原地址
       status / bytes / latency_ms
     """
     import time
