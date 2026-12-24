@@ -21,23 +21,23 @@
   "filtered_out": 78,
   "unique_candidates": 1495,
   "probe_breakdown": {
-    "ok_1080": 189,
-    "non_1080": 253,
-    "unknown_res": 284,
-    "failed": 766
+    "ok_1080": 190,
+    "non_1080": 252,
+    "unknown_res": 281,
+    "failed": 769
   },
-  "channels_alive": 143,
-  "urls_alive": 231,
+  "channels_alive": 146,
+  "urls_alive": 233,
   "groups": {
     "央视频道": 17,
-    "省级卫视": 31,
-    "地方台": 95
+    "省级卫视": 29,
+    "地方台": 100
   },
   "resolution_filter": "1080p_only",
-  "verified_1080p_urls": 190,
-  "hint_only_1080p_urls": 108,
+  "verified_1080p_urls": 191,
+  "hint_only_1080p_urls": 101,
   "merge_sources": true,
-  "elapsed_sec": 219.9,
-  "generated_at": "2026-12-24 19:28:32",
+  "elapsed_sec": 232.2,
+  "generated_at": "2026-12-24 19:34:01",
   "probe_enabled": true
 }
