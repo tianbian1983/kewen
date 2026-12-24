@@ -20,14 +20,24 @@
   "raw_entries": 1594,
   "filtered_out": 78,
   "unique_candidates": 1495,
-  "channels_alive": 376,
-  "urls_alive": 517,
-  "groups": {
-    "央视频道": 19,
-    "省级卫视": 37,
-    "地方台": 320
+  "probe_breakdown": {
+    "ok_1080": 189,
+    "non_1080": 253,
+    "unknown_res": 284,
+    "failed": 766
   },
-  "elapsed_sec": 110.1,
-  "generated_at": "2026-12-24 18:34:35",
+  "channels_alive": 143,
+  "urls_alive": 231,
+  "groups": {
+    "央视频道": 17,
+    "省级卫视": 31,
+    "地方台": 95
+  },
+  "resolution_filter": "1080p_only",
+  "verified_1080p_urls": 190,
+  "hint_only_1080p_urls": 108,
+  "merge_sources": true,
+  "elapsed_sec": 219.9,
+  "generated_at": "2026-12-24 19:28:32",
   "probe_enabled": true
 }
