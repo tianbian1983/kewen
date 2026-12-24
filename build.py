@@ -21,6 +21,8 @@ import urllib.request
 from collections import defaultdict
 from datetime import datetime
 
+import res_probe
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
@@ -135,6 +137,12 @@ def quality_score(name):
     if "720" in s:
         return 2
     return 3
+
+
+def hint_1080(entry):
+    """上游列表自带的清晰度标注（如 best-fan 的 CCTV1[1080][S]），作为探测失败时的兜底证据。"""
+    s = (entry["attrs"].get("tvg-name", "") + " " + entry["display"] + " " + entry["attrs"].get("group-title", "")).upper()
+    return bool(re.search(r"\[1080\]|1080P?\b", s)) and not re.search(r"\[(720|576|540|406|404|270)\]", s)
 
 
 def normalize(raw_name):
@@ -255,17 +263,26 @@ def probe_once(url, referer, timeout):
 
 
 def probe_one(item):
+    """实测线路连通性与真实视频分辨率（纯 Python，云端可运行）。"""
     url, referer = item
     for attempt in range(2):
-        try:
-            ok, elapsed, status, size = probe_once(url, referer, PROBE_TIMEOUT)
-            if ok or attempt == 1:
-                return (url, referer, ok, elapsed, status, size)
-        except Exception:
-            if attempt == 1:
-                return (url, referer, False, 99999, 0, 0)
-        time.sleep(0.15)
-    return (url, referer, False, 99999, 0, 0)
+        r = res_probe.detect_stream(url, referer, timeout=PROBE_TIMEOUT)
+        if (r["ok"] and r["height"] is not None) or attempt == 1:
+            return (url, referer, r["ok"], r["latency_ms"], r["status"], r["bytes"],
+                    r["width"], r["height"], r["final_url"])
+        time.sleep(0.2)
+    return (url, referer, False, 99999, 0, 0, None, None, url)
+
+
+def is_1080p(item, cfg):
+    """只保留 1080P：以真实分辨率为准，探测不到时可用上游 [1080] 标注兜底。"""
+    rcfg = cfg.get("resolution", {})
+    target = int(rcfg.get("target_height", 1080))
+    tol = int(rcfg.get("tolerance", 8))
+    h = item.get("height")
+    if h is not None:
+        return abs(int(h) - target) <= tol and int(item.get("width") or 0) >= 1280
+    return bool(rcfg.get("allow_hint_fallback", True) and item.get("hint_1080"))
 
 
 def build(cfg, do_probe=True):
@@ -302,7 +319,9 @@ def build(cfg, do_probe=True):
                 "max_candidates": src.get("max_candidates", cfg["max_candidates_per_channel"]),
                 "delay_hint": parse_response_ms(e["attrs"]),
                 "quality": q,
+                "hint_1080": hint_1080(e),
                 "score": src["priority"] * 1000 + parse_response_ms(e["attrs"]) + q * 150
+                         - (400 if hint_1080(e) else 0)
                          + (0 if e["url"].startswith("https://") else 60),
             })
     stats["unique_candidates"] = sum(len(v) for v in channels.values())
@@ -332,20 +351,42 @@ def build(cfg, do_probe=True):
         PROBE_TIMEOUT = cfg["probe"]["timeout"]
         done = 0
         with concurrent.futures.ThreadPoolExecutor(max_workers=cfg["probe"]["workers"]) as pool:
-            for url, referer, ok, elapsed, status, size in pool.map(probe_one, probe_list):
-                probe_results[(url, referer)] = (ok, elapsed, status, size)
+            for url, referer, ok, elapsed, status, size, width, height, final_url in pool.map(probe_one, probe_list):
+                probe_results[(url, referer)] = (ok, elapsed, status, size, width, height, final_url)
                 done += 1
                 if done % 200 == 0:
                     log(f"  已测 {done}/{len(probe_list)}")
 
+    probe_fail = probe_unknown = probe_non1080 = probe_ok = 0
+    for ok, elapsed, status, size, width, height, final_url in probe_results.values():
+        if not ok:
+            probe_fail += 1
+        elif height is None:
+            probe_unknown += 1
+        elif abs(int(height) - 1080) <= int(cfg.get("resolution", {}).get("tolerance", 8)):
+            probe_ok += 1
+        else:
+            probe_non1080 += 1
+    stats["probe_breakdown"] = {"ok_1080": probe_ok, "non_1080": probe_non1080,
+                                "unknown_res": probe_unknown, "failed": probe_fail}
+
     result = {}
+    verified = hint_only = 0
     for name, items in channels.items():
         valid = []
         for it in items:
-            ok, elapsed, status, size = probe_results.get((it["url"], it["referer"]), (True, it["delay_hint"], 200, 0))
+            ok, elapsed, status, size, width, height, final_url = probe_results.get(
+                (it["url"], it["referer"]), (True, it["delay_hint"], 200, 0, None, None, it["url"]))
             if ok or not do_probe:
-                valid.append({**it, "latency": elapsed, "status": status, "bytes": size})
-        valid.sort(key=lambda x: (x["quality"] * 120 + x["latency"]))
+                cand = {**it, "latency": elapsed, "status": status, "bytes": size,
+                        "width": width, "height": height, "out_url": final_url}
+                if is_1080p(cand, cfg):
+                    valid.append(cand)
+                    if height is not None:
+                        verified += 1
+                    else:
+                        hint_only += 1
+        valid.sort(key=lambda x: (0 if x["height"] is not None else 1, x["latency"], x["quality"]))
         if valid:
             result[name] = valid[:cfg["max_urls_per_channel"]]
     result = dict(sorted(result.items(), key=lambda kv: ({"央视频道": 0, "省级卫视": 1, "地方台": 2, "国内其他": 3}[classify(kv[0])], kv[0])))
@@ -362,13 +403,17 @@ def build(cfg, do_probe=True):
         "channels_alive": len(result),
         "urls_alive": alive,
         "groups": dict(groups),
+        "resolution_filter": "1080p_only",
+        "verified_1080p_urls": verified,
+        "hint_only_1080p_urls": hint_only,
+        "merge_sources": bool(cfg.get("merge_sources", True)),
         "elapsed_sec": round(time.monotonic() - t_start, 1),
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "probe_enabled": bool(do_probe and cfg["probe"]["enabled"]),
     })
     with open(os.path.join(out_dir, "report.json"), "w", encoding="utf-8") as f:
         json.dump(stats, f, ensure_ascii=False, indent=2)
-    log(f"完成：{len(result)} 个可用频道 / {alive} 条可用线路，耗时 {stats['elapsed_sec']}s")
+    log(f"完成：{len(result)} 个 1080P 频道 / {alive} 条可用线路（实测确认 {verified}、标注兜底 {hint_only}），耗时 {stats['elapsed_sec']}s")
     log(f"输出目录：{out_dir}")
     return stats
 
@@ -376,43 +421,57 @@ def build(cfg, do_probe=True):
 def write_outputs(result, cfg, out_dir):
     epg_url = cfg["epg_url"]
     logo_base = cfg["logo_base"]
-    m3u_lines = [f'#EXTM3U x-tvg-url="{epg_url}" url-tvg="{epg_url}"']
+    head = f'#EXTM3U x-tvg-url="{epg_url}" url-tvg="{epg_url}"'
+    m3u_lines = [head]  # 合并版：一个频道一条 #EXTINF，下面挂多条线路
+    flat_lines = [head]  # 兼容版：一条线路一条 #EXTINF（VLC / PotPlayer / iptv-api）
     txt_lines = []
     demo_lines = []
     cur_group = None
+    merge = bool(cfg.get("merge_sources", True))
 
     for name, items in result.items():
         group = classify(name)
         disp = display_name(name)
         logo = logo_base + urllib.parse.quote(name) + ".png"
+        extinf = (f'#EXTINF:-1 tvg-id="{name}" tvg-name="{name}" tvg-logo="{logo}" '
+                  f'group-title="{group}",{disp}')
         if group != cur_group:
             txt_lines.append(f"{group},#genre#")
             demo_lines.append(f"{group},#genre#")
             cur_group = group
+        urls = []
+        if merge:
+            m3u_lines.append(extinf)
         for it in items:
-            m3u_lines.append(
-                f'#EXTINF:-1 tvg-id="{name}" tvg-name="{name}" tvg-logo="{logo}" '
-                f'group-title="{group}",{disp}'
-            )
-            if it["referer"]:
-                m3u_lines.append(f"#EXTVLCOPT:http-referrer={it['referer']}")
-            m3u_lines.append(it["url"])
-            txt_lines.append(f"{disp},{it['url']}")
+            u = it.get("out_url") or it["url"]
+            urls.append(u)
+            vlc_ref = f"#EXTVLCOPT:http-referrer={it['referer']}" if it["referer"] else None
+            if not merge:
+                m3u_lines.append(extinf)
+            flat_lines.append(extinf)
+            if vlc_ref:
+                m3u_lines.append(vlc_ref)
+                flat_lines.append(vlc_ref)
+            m3u_lines.append(u)
+            flat_lines.append(u)
+        txt_lines.append(disp + "," + "#".join(urls))
         demo_lines.append(name)
 
     m3u_path = os.path.join(out_dir, "china.m3u")
     with open(m3u_path, "w", encoding="utf-8-sig", newline="\n") as f:
         f.write("\n".join(m3u_lines) + "\n")
+    with open(os.path.join(out_dir, "china_flat.m3u"), "w", encoding="utf-8-sig", newline="\n") as f:
+        f.write("\n".join(flat_lines) + "\n")
     with open(os.path.join(out_dir, "china.txt"), "w", encoding="utf-8-sig", newline="\n") as f:
         f.write("\n".join(txt_lines) + "\n")
 
-    # 同步 Docker 版 iptv-api 配置
+    # 同步 Docker 版 iptv-api 配置（使用逐条线路格式以兼容其解析器）
     docker_cfg = os.path.join(BASE_DIR, "docker", "config")
     if os.path.isdir(docker_cfg):
         local_dir = os.path.join(docker_cfg, "local")
         os.makedirs(local_dir, exist_ok=True)
         with open(os.path.join(local_dir, "china.m3u"), "w", encoding="utf-8-sig", newline="\n") as f:
-            f.write("\n".join(m3u_lines) + "\n")
+            f.write("\n".join(flat_lines) + "\n")
         with open(os.path.join(docker_cfg, "demo.txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(demo_lines) + "\n")
         with open(os.path.join(docker_cfg, "subscribe.txt"), "w", encoding="utf-8", newline="\n") as f:
