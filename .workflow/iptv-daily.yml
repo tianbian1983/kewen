@@ -1,20 +1,17 @@
 # Gitee Go 云端定时流水线：每天凌晨 02:00 重建并推送中国大陆 IPTV 播放列表
-# 唯一需要在网页配置的一次性私密变量：仓库 -> 设置 -> 变量设置 -> GITEE_TOKEN
-# （Gitee 私人令牌，只勾选 projects 权限，设为密文/私密）
+# 需在 Gitee Go 页面「全局参数」中新增密文参数 GITEE_TOKEN（私人令牌，projects 权限）
 version: '1.0'
 name: iptv-daily
 displayName: 中国大陆 IPTV 源每日更新
 
 variables:
-  GITEE_REPO_URL: https://gitee.com/ckw1983/kewen.git
-  GITEE_USERNAME: ckw1983
-  GITEE_BRANCH: master
+  REPO_URL: https://gitee.com/ckw1983/kewen.git
+  OWNER_NAME: ckw1983
+  TARGET_BRANCH: master
 
 triggers:
   schedule:
-    # Gitee Go 5 段式 cron：分 时 日 月 周；日与周不能同时用 *，用 ? 占位
-    # 按北京时间 02:00 填写；保存后请在「触发信息」核对下次运行时间，
-    # 若显示 10:00（说明按 UTC 解析），把 2 改为 18（UTC 18:00 = 北京 02:00）
+    # 5 段式 cron：分 时 日 月 周；按北京时间 02:00，若页面显示 10:00 则改 18
     - cron: '0 2 * * ?'
 
 stages:
@@ -28,7 +25,14 @@ stages:
         displayName: 运行 build.py 并推送 Gitee
         pythonVersion: '3.11'
         commands:
-          - export GITEE_TOKEN='${{GITEE_TOKEN}}'
-          - case "$GITEE_TOKEN" in ''|'${{GITEE_TOKEN}}') echo "ERROR: 请先在仓库设置 -> 变量设置中添加私密变量 GITEE_TOKEN"; exit 1;; esac
-          - python3 build.py || python build.py
-          - python3 push_gitee.py || python push_gitee.py
+          - |
+            export GITEE_TOKEN='${{GITEE_TOKEN}}'
+            export GITEE_REPO_URL='${REPO_URL}'
+            export GITEE_USERNAME='${OWNER_NAME}'
+            export GITEE_BRANCH='${TARGET_BRANCH}'
+            if [ -z "$GITEE_TOKEN" ] || [ "$GITEE_TOKEN" = '${{GITEE_TOKEN}}' ]; then
+              echo 'ERROR: please add ciphertext global parameter GITEE_TOKEN in Gitee Go'
+              exit 1
+            fi
+            python3 build.py || python build.py
+            python3 push_gitee.py || python push_gitee.py
