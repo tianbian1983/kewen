@@ -34,7 +34,7 @@
       "url": "https://cdn.jsdelivr.net/gh/imDazui/Tvlist-awesome-m3u-m3u8@master/m3u/%E5%9B%BD%E5%86%85%E7%94%B5%E8%A7%86%E5%8F%B0202509.m3u",
       "local": "upstream/imdazui_cn.m3u",
       "priority": 4,
-      "max_candidates": 2
+      "max_candidates": 6
     },
     {
       "name": "iptv-org 中国大陆（默认关闭，混有境外/地理限制）",
@@ -46,8 +46,14 @@
   ],
   "epg_url": "https://cdn.jsdelivr.net/gh/fanmingming/live@main/e.xml",
   "logo_base": "https://cdn.jsdelivr.net/gh/fanmingming/live@main/tv/",
-  "max_candidates_per_channel": 12,
+  "max_candidates_per_channel": 24,
   "max_urls_per_channel": 3,
+  "resolution": {
+    "target_height": 1080,
+    "tolerance": 8,
+    "allow_hint_fallback": true
+  },
+  "merge_sources": true,
   "probe": {
     "enabled": true,
     "timeout": 8,
