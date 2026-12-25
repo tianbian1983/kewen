@@ -1,0 +1,32 @@
+name: Weekly IPTV live source update (GitHub independent, Monday 02:10 CST)
+on:
+  schedule:
+    # GitHub Actions cron is UTC; Sunday 18:10 UTC = Monday 02:10 Beijing (fully independent of Gitee Go)
+    - cron: '10 18 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build IPTV list and push to this GitHub repo
+        env:
+          GITEE_REPO_URL: https://github.com/tianbian1983/kewen.git
+          GITEE_USERNAME: x-access-token
+          GITEE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITEE_BRANCH: master
+        run: |
+          python3 build.py
+          python3 push_gitee.py
