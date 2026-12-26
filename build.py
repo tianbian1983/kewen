@@ -517,7 +517,7 @@ def build(cfg, do_probe=True):
             tier = heights.index(m) if m in heights else len(heights)
             # 人工抓帧核验过的地址固定置顶，不受上游探测波动影响
             if x.get("source") == "verified":
-                return (-1, 0, x["latency"], x["quality"])
+                return (-1, x.get("score", 0), 0, 0)
             return (tier, 0 if x.get("height") is not None else 1, x["latency"], x["quality"])
 
         valid.sort(key=rank)

@@ -76,9 +76,17 @@
     "g_xinjiangbt": "兵团卫视"
   },
   "verified_urls": {
+    "CCTV5": [
+      "https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-5-HQ/G_CCTV-5-HQ.m3u8",
+      "http://122.136.195.178:8085/hls/5/index.m3u8",
+      "http://113.90.154.189:9901/tsfile/live/0005_1.m3u8?key=txiptv&playlive=1&authid=0",
+      "http://38.75.136.137:98/gslb/dsdqbv/cctv5hd.m3u8?auth=test20251009"
+    ],
     "CCTV14": [
-      "http://124.228.160.201:9901/tsfile/live/0014_1.m3u8?key=txiptv&playlive=1&authid=0",
-      "http://124.90.45.52:9901/tsfile/live/0014_1.m3u8?key=txiptv&playlive=1&authid=0"
+      "https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-14-HQ/G_CCTV-14-HQ.m3u8",
+      "http://58.54.146.106:85/tsfile/live/0014_1.m3u8?key=txiptv&playlive=1&authid=0",
+      "http://222.223.41.27:8888/hls/14/index.m3u8",
+      "http://113.90.154.189:9901/tsfile/live/0014_1.m3u8?key=txiptv&playlive=1&authid=0"
     ],
     "CCTV11": [
       "http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-11-HQ/G_CCTV-11-HQ.m3u8",
@@ -86,11 +94,9 @@
       "http://219.147.245.238:25480/newlive/live/hls/12/live.m3u8"
     ],
     "山西卫视": [
-      "http://198.204.228.26/live/sxwshd.m3u8",
       "http://192.151.150.154/live/sxwshd.m3u8",
-      "http://36.136.38.87:9901/tsfile/live/0118_1.m3u8?key=txiptv&playlive=1&authid=0",
-      "http://124.90.45.52:9901/tsfile/live/0112_1.m3u8?key=txiptv&playlive=1&authid=0",
-      "http://120.238.84.45:9901/tsfile/live/1071_1.m3u8?key=txiptv&playlive=1&authid=0"
+      "http://107.150.60.122/live/sxwshd.m3u8",
+      "http://198.204.228.26/live/sxwshd.m3u8"
     ],
     "陕西卫视": [
       "http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_SHANXI-HQ/G_SHANXI-HQ.m3u8",
@@ -155,7 +161,7 @@
     "target_height": 1080,
     "fallback_height": 720,
     "tolerance": 8,
-    "allow_hint_fallback": true
+    "allow_hint_fallback": false
   },
   "merge_sources": true,
   "probe": {

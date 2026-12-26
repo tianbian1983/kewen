@@ -366,7 +366,8 @@ def _resolve_media(url, text, referer, timeout, segment_bytes, max_segments, dep
                                           segment_bytes, max_segments, depth + 1, origin_base)
                 if wh:
                     return furl, wh
-            return sub_url, (w, h)
+            # 不信任 master 列表标签上的 RESOLUTION（上游常把 576p 标成 720p），解析不到真实 SPS 就返回 None
+            return sub_url, None
         except Exception:
             return url, None
     # 代理型播放列表（如 url.php?id=...）里的相对分片应以原始 .m3u8 路径为基准
@@ -388,7 +389,7 @@ def _resolve_media(url, text, referer, timeout, segment_bytes, max_segments, dep
     return url, None
 
 
-def detect_stream(url, referer=None, timeout=8, segment_bytes=262144, max_segments=2):
+def detect_stream(url, referer=None, timeout=8, segment_bytes=524288, max_segments=2):
     """探测单条直播流的真实分辨率。
 
     返回 dict：

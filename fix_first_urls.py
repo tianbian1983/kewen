@@ -19,7 +19,9 @@ for line in lines:
             groups_order.append(cur)
     elif "," in line and cur != "常看频道":
         name, u = line.split(",", 1)
-        chans.setdefault(name, []).append(u.strip())
+        lst = chans.setdefault(name, [])
+        if u.strip() not in lst:
+            lst.append(u.strip())
 
 # apply blacklist by substring on display name
 blocked = cfg.get("channel_blacklist", [])
@@ -106,7 +108,7 @@ for group, entries in out_groups:
         logo = logo_base + urllib.parse.quote(name) + ".png"
         extinf = (f'#EXTINF:-1 tvg-id="{name}" tvg-name="{name}" tvg-logo="{logo}" '
                   f'group-title="{group}",{name}')
-        for u in urls:
+        for u in dict.fromkeys(urls):
             m3u_lines.append(extinf)
             flat_lines.append(extinf)
             m3u_lines.append(u)
