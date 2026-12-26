@@ -34,15 +34,15 @@ for u in reversed(cfg.get("verified_urls", {}).get("CCTV11", [])):
     if u not in chans.get("CCTV-11 戏曲", []):
         chans.setdefault("CCTV-11 戏曲", []).insert(0, u)
 
-UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+UA = "ExoPlayerLib/2.19.1 (Linux;Android 10) AndroidXMedia3/1.1.1"
 
 def frame_ok(u):
     tmp = tmpdir / f"_try_{uuid.uuid4().hex[:8]}.jpg"
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-rw_timeout", "8000000",
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-rw_timeout", "6000000",
            "-user_agent", UA, "-an", "-i", u, "-frames:v", "1",
            "-vf", "scale=320:180", str(tmp)]
     try:
-        subprocess.run(cmd, timeout=14, capture_output=True)
+        subprocess.run(cmd, timeout=20, capture_output=True)
         return tmp.exists() and tmp.stat().st_size > 2500
     except Exception:
         return False
@@ -59,7 +59,7 @@ def check_channel(item):
 t0 = time.time()
 checked = {}
 items = list(chans.items())
-with concurrent.futures.ThreadPoolExecutor(max_workers=20) as ex:
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
     for n, (name, good) in enumerate(ex.map(check_channel, items), 1):
         checked[name] = good
         if n % 40 == 0:

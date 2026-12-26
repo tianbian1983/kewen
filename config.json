@@ -2,17 +2,69 @@
   "province": "",
   "isp": "",
   "only_mainland": true,
-  "exclude_groups": ["港澳台", "香港", "澳门", "台湾", "国际", "国外", "海外", "付费", "外语", "广播", "电台"],
+  "exclude_groups": [
+    "港澳台",
+    "香港",
+    "澳门",
+    "台湾",
+    "国际",
+    "国外",
+    "海外",
+    "付费",
+    "外语",
+    "广播",
+    "电台"
+  ],
   "exclude_keywords": [
-    "香港", "澳门", "台湾", "Hong Kong", "Macao", "Taiwan", "TVB", "HK", "凤凰",
-    "CGTN", "CGNT", "VOA", "BBC", "CNN", "NHK", "FOX", "Discovery", "国家地理", "HBO",
-    "付费", "VIP", "成人", "色情", "轮播", "测试", "广告", "Geo-blocked", "Not 24/7", "Expired"
+    "香港",
+    "澳门",
+    "台湾",
+    "Hong Kong",
+    "Macao",
+    "Taiwan",
+    "TVB",
+    "HK",
+    "凤凰",
+    "CGTN",
+    "CGNT",
+    "VOA",
+    "BBC",
+    "CNN",
+    "NHK",
+    "FOX",
+    "Discovery",
+    "国家地理",
+    "HBO",
+    "付费",
+    "VIP",
+    "成人",
+    "色情",
+    "轮播",
+    "测试",
+    "广告",
+    "Geo-blocked",
+    "Not 24/7",
+    "Expired"
   ],
   "channel_blacklist": [
-    "平湖民生", "苍南新闻", "龙游生活", "五师双河影视", "平顶山新闻",
-    "万州三峡移民", "上虞文化", "开化公园", "开化国家公园", "历下融媒",
-    "中国蓝新闻", "广东体育", "三台电视一套", "奎屯汉语综合",
-    "三沙卫视", "福州少儿", "福州新闻", "松原公共"
+    "平湖民生",
+    "苍南新闻",
+    "龙游生活",
+    "五师双河影视",
+    "平顶山新闻",
+    "万州三峡移民",
+    "上虞文化",
+    "开化公园",
+    "开化国家公园",
+    "历下融媒",
+    "中国蓝新闻",
+    "广东体育",
+    "三台电视一套",
+    "奎屯汉语综合",
+    "三沙卫视",
+    "福州少儿",
+    "福州新闻",
+    "松原公共"
   ],
   "channel_whitelist": [],
   "channel_aliases": {
@@ -116,6 +168,11 @@
     ],
     "山东教育卫视": [
       "http://livewai.sdetv.com.cn/live/da4ebbb91ee8468db5a9d230a535391f_transios/playlist.m3u8"
+    ],
+    "CCTV8": [
+      "https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-8-HQ/G_CCTV-8-HQ.m3u8",
+      "http://113.90.154.189:9901/tsfile/live/0008_1.m3u8?key=txiptv&playlive=1&authid=0",
+      "http://122.136.195.178:8085/hls/8/index.m3u8"
     ]
   },
   "sources": [
@@ -157,7 +214,10 @@
   "max_candidates_per_channel": 24,
   "max_urls_per_channel": 3,
   "resolution": {
-    "target_heights": [1080, 720],
+    "target_heights": [
+      1080,
+      720
+    ],
     "target_height": 1080,
     "fallback_height": 720,
     "tolerance": 8,
@@ -175,9 +235,26 @@
     "https://cdn.jsdelivr.net/gh/imDazui/Tvlist-awesome-m3u-m3u8@master/m3u/%E5%9B%BD%E5%86%85%E7%94%B5%E8%A7%86%E5%8F%B0202509.m3u"
   ],
   "favorite_channels": [
-    "CCTV1", "CCTV2", "CCTV3", "CCTV5", "CCTV5+", "CCTV6", "CCTV13", "CCTV14",
-    "湖南卫视", "浙江卫视", "江苏卫视", "东方卫视", "北京卫视", "山东卫视",
-    "山西卫视", "陕西卫视", "东南卫视", "广东卫视", "四川卫视", "河南卫视"
+    "CCTV1",
+    "CCTV2",
+    "CCTV3",
+    "CCTV5",
+    "CCTV5+",
+    "CCTV6",
+    "CCTV13",
+    "CCTV14",
+    "湖南卫视",
+    "浙江卫视",
+    "江苏卫视",
+    "东方卫视",
+    "北京卫视",
+    "山东卫视",
+    "山西卫视",
+    "陕西卫视",
+    "东南卫视",
+    "广东卫视",
+    "四川卫视",
+    "河南卫视"
   ],
   "output_dir": "output"
 }
