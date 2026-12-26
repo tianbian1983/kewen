@@ -80,13 +80,15 @@ flat_lines = [head]
 txt_lines = []
 demo_lines = []
 
-by_display = {}
-for name in checked:
-    by_display[name] = name
+import sys
+sys.path.insert(0, str(base))
+import build
+by_display = {name: name for name in checked}
+by_canonical = {build.normalize(name)[0]: name for name in checked}
 fav_order = []
 for key in cfg.get("favorite_channels", []):
-    k = key if key in checked else by_display.get(key)
-    if k and k not in fav_order:
+    k = key if key in checked else by_display.get(key) or by_canonical.get(key)
+    if k and k not in [x[0] for x in fav_order]:
         fav_order.append((k, checked[k]))
 
 out_groups = [("常看频道", fav_order)] + [
