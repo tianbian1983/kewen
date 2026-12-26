@@ -183,6 +183,17 @@ def display_name(name):
     return CCTV_NAMES.get(name) or CETV_NAMES.get(name) or name
 
 
+def channel_sort_key(name):
+    """频道自然排序：CCTV 按数字 1,2,...,17（5+ 紧跟 5），CETV 排在 CCTV 后，其余按数字分段自然序。"""
+    m = re.search(r"(cctv|cetv)[-_\s]?(\d+)", name, re.I)
+    if m:
+        prefix = 0 if m.group(1).upper() == "CCTV" else 1
+        plus = 1 if "+" in name[m.end():m.end() + 2] else 0
+        return (0, prefix, int(m.group(2)), plus, name)
+    parts = tuple((0, int(p)) if p.isdigit() else (1, p) for p in re.split(r"(\d+)", name.lower()) if p)
+    return (1, parts)
+
+
 def pass_filter(entry, cfg):
     raw = (entry["display"] or entry["attrs"].get("tvg-name") or "").strip()
     group = entry["attrs"].get("group-title", "")
@@ -439,7 +450,7 @@ def build(cfg, do_probe=True):
         valid.sort(key=rank)
         if valid:
             result[name] = valid[:cfg["max_urls_per_channel"]]
-    result = dict(sorted(result.items(), key=lambda kv: ({"央视频道": 0, "省级卫视": 1, "地方台": 2, "国内其他": 3}[classify(kv[0])], kv[0])))
+    result = dict(sorted(result.items(), key=lambda kv: ({"央视频道": 0, "省级卫视": 1, "地方台": 2, "国内其他": 3}[classify(kv[0])], channel_sort_key(kv[0]))))
 
     out_dir = os.path.join(BASE_DIR, cfg["output_dir"])
     os.makedirs(out_dir, exist_ok=True)
