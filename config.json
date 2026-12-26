@@ -8,8 +8,110 @@
     "CGTN", "CGNT", "VOA", "BBC", "CNN", "NHK", "FOX", "Discovery", "国家地理", "HBO",
     "付费", "VIP", "成人", "色情", "轮播", "测试", "广告", "Geo-blocked", "Not 24/7", "Expired"
   ],
-  "channel_blacklist": [],
+  "channel_blacklist": [
+    "平湖民生", "苍南新闻", "龙游生活", "五师双河影视", "平顶山新闻",
+    "万州三峡移民", "上虞文化", "开化公园", "开化国家公园", "历下融媒",
+    "中国蓝新闻", "广东体育", "三台电视一套", "奎屯汉语综合",
+    "三沙卫视", "福州少儿", "福州新闻", "松原公共"
+  ],
   "channel_whitelist": [],
+  "channel_aliases": {
+    "山西怀仁综合": "怀仁综合",
+    "兵团可克达拉": "可克达拉综合",
+    "内蒙古可克达拉综合": "可克达拉综合",
+    "河北荆门公共": "荆门公共",
+    "河北荆门教育": "荆门教育",
+    "河北荆门新闻": "荆门新闻",
+    "山东烟台公共": "烟台公共",
+    "山东烟台影视": "烟台影视",
+    "山东烟台新闻综合": "烟台新闻综合",
+    "山东烟台经济科技": "烟台经济科技",
+    "浙江诸暨新闻综合": "诸暨新闻综合",
+    "浙江宁波余姚生活": "余姚生活",
+    "福建福州生活": "福州生活",
+    "福建福州新闻": "福州新闻",
+    "福建福州少儿": "福州少儿"
+  },
+  "url_blacklist": [
+    "event.pull.hebtv.com",
+    "live.zohi.tv/video/s10001-fztv-3"
+  ],
+  "url_owner_pins": {
+    "shangyan-livod-cdn.cmsrict.com/gitv_live/g_shanxi-hq/": "陕西卫视"
+  },
+  "url_channel_hints": {
+    "sxwshd": "山西卫视",
+    "snwshd": "陕西卫视",
+    "dnwshd": "东南卫视",
+    "g_xinjiang": "新疆卫视",
+    "g_shandong": "山东卫视",
+    "g_hunan": "湖南卫视",
+    "g_zhejiang": "浙江卫视",
+    "g_jiangsu": "江苏卫视",
+    "g_anhui": "安徽卫视",
+    "g_beijing": "北京卫视",
+    "g_shanghai": "东方卫视",
+    "g_tianjin": "天津卫视",
+    "g_chongqing": "重庆卫视",
+    "g_sichuan": "四川卫视",
+    "g_hebei": "河北卫视",
+    "g_henan": "河南卫视",
+    "g_hubei": "湖北卫视",
+    "g_guangdong": "广东卫视",
+    "g_guangxi": "广西卫视",
+    "g_yunnan": "云南卫视",
+    "g_guizhou": "贵州卫视",
+    "g_jilin": "吉林卫视",
+    "g_heilongjiang": "黑龙江卫视",
+    "g_liaoning": "辽宁卫视",
+    "g_jiangxi": "江西卫视",
+    "g_fujian": "东南卫视",
+    "g_hainan": "海南卫视",
+    "g_gansu": "甘肃卫视",
+    "g_qinghai": "青海卫视",
+    "g_ningxia": "宁夏卫视",
+    "g_tibet": "西藏卫视",
+    "g_xizang": "西藏卫视",
+    "g_neimenggu": "内蒙古卫视",
+    "g_xinjiangbt": "兵团卫视"
+  },
+  "verified_urls": {
+    "CCTV14": [
+      "http://124.228.160.201:9901/tsfile/live/0014_1.m3u8?key=txiptv&playlive=1&authid=0",
+      "http://124.90.45.52:9901/tsfile/live/0014_1.m3u8?key=txiptv&playlive=1&authid=0"
+    ],
+    "CCTV11": [
+      "http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-11-HQ/G_CCTV-11-HQ.m3u8",
+      "http://112.123.243.37:50085/tsfile/live/0012_1.m3u8?key=txiptv&playlive=0&authid=0",
+      "http://219.147.245.238:25480/newlive/live/hls/12/live.m3u8"
+    ],
+    "山西卫视": [
+      "http://198.204.228.26/live/sxwshd.m3u8",
+      "http://192.151.150.154/live/sxwshd.m3u8",
+      "http://36.136.38.87:9901/tsfile/live/0118_1.m3u8?key=txiptv&playlive=1&authid=0",
+      "http://124.90.45.52:9901/tsfile/live/0112_1.m3u8?key=txiptv&playlive=1&authid=0",
+      "http://120.238.84.45:9901/tsfile/live/1071_1.m3u8?key=txiptv&playlive=1&authid=0"
+    ],
+    "陕西卫视": [
+      "http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_SHANXI-HQ/G_SHANXI-HQ.m3u8",
+      "http://192.151.150.154/live/snwshd.m3u8",
+      "http://107.150.60.122/live/snwshd.m3u8",
+      "http://36.136.38.87:9901/tsfile/live/0136_1.m3u8?key=txiptv&playlive=1&authid=0",
+      "http://124.90.45.52:9901/tsfile/live/0136_1.m3u8?key=txiptv&playlive=1&authid=0"
+    ],
+    "东南卫视": [
+      "http://124.228.160.201:9901/tsfile/live/0137_1.m3u8?key=txiptv&playlive=1&authid=0",
+      "http://61.138.99.166:10080/hls/88/index.m3u8",
+      "http://124.90.45.52:9901/tsfile/live/0137_1.m3u8?key=txiptv&playlive=1&authid=0"
+    ],
+    "新疆卫视": [
+      "http://119.62.24.75:50085/tsfile/live/1001_1.m3u8?key=txiptv&playlive=0&authid=0",
+      "http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_XINJIANG/G_XINJIANG.m3u8"
+    ],
+    "山东教育卫视": [
+      "http://livewai.sdetv.com.cn/live/da4ebbb91ee8468db5a9d230a535391f_transios/playlist.m3u8"
+    ]
+  },
   "sources": [
     {
       "name": "best-fan 国内央视+卫视（每日检测）",
@@ -65,6 +167,11 @@
     "https://cdn.jsdelivr.net/gh/best-fan/iptv-sources@master/cn_all_status.m3u8",
     "https://cdn.jsdelivr.net/gh/hujingguang/ChinaIPTV@main/cnTV2_GuoNei.m3u8",
     "https://cdn.jsdelivr.net/gh/imDazui/Tvlist-awesome-m3u-m3u8@master/m3u/%E5%9B%BD%E5%86%85%E7%94%B5%E8%A7%86%E5%8F%B0202509.m3u"
+  ],
+  "favorite_channels": [
+    "CCTV1", "CCTV2", "CCTV3", "CCTV5", "CCTV5+", "CCTV6", "CCTV13", "CCTV14",
+    "湖南卫视", "浙江卫视", "江苏卫视", "东方卫视", "北京卫视", "山东卫视",
+    "山西卫视", "陕西卫视", "东南卫视", "广东卫视", "四川卫视", "河南卫视"
   ],
   "output_dir": "output"
 }

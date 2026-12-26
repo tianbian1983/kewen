@@ -3,3 +3,6 @@ gitee.local.json
 *.log
 __pycache__/
 .DS_Store
+_verify_tmp/
+output_debug/
+upstream/all_entries.json

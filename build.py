@@ -169,6 +169,36 @@ def normalize(raw_name):
     return s, q
 
 
+PROVINCE_PREFIXES = (
+    "黑龙江", "内蒙古", "新疆", "宁夏", "广西", "西藏", "北京", "天津", "河北", "山西",
+    "辽宁", "吉林", "上海", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南",
+    "湖北", "湖南", "广东", "海南", "重庆", "四川", "贵州", "云南", "陕西", "甘肃", "青海",
+)
+
+
+def canonical_name(raw_name, cfg=None):
+    """归一化并统一市级台命名：去掉冗余省份前缀/末尾「频道」，应用人工别名表。"""
+    name, q = normalize(raw_name)
+    if not name or name.endswith("卫视") or re.match(r"^(CCTV|CETV)", name, re.I):
+        return name, q
+    for p in PROVINCE_PREFIXES:
+        if name.startswith(p) and len(name) > len(p) + 1:
+            name = name[len(p):]
+            break
+    if name.endswith("频道") and len(name) > 5:
+        name = name[:-2]
+    for k, v in (cfg or {}).get("channel_aliases", {}).items():
+        if name == k:
+            name = v
+            break
+    return name, q
+
+
+def url_key(url):
+    """全局地址指纹：忽略 http/https 与末尾斜杠，防止同一路流被分给两个频道名。"""
+    return re.sub(r"^https?://", "", url.strip(), flags=re.I).lower().rstrip("/")
+
+
 def classify(name):
     if re.match(r"^(CCTV|CETV)", name):
         return "央视频道"
@@ -203,6 +233,9 @@ def pass_filter(entry, cfg):
     for marker in BLOCKED_MARKERS:
         if marker in hay or marker in url.lower():
             return False
+    for bad in cfg.get("url_blacklist", []):
+        if bad.lower() in url.lower():
+            return False
     if not (url.startswith("http://") or url.startswith("https://")):
         return False
     if cfg["only_mainland"]:
@@ -214,7 +247,7 @@ def pass_filter(entry, cfg):
                 return False
         if not (CJK.search(raw) or re.match(r"^(CCTV|CETV)", raw, re.I)):
             return False
-    canonical, _ = normalize(raw)
+    canonical, _ = canonical_name(raw, cfg)
     if not canonical:
         return False
     blacklist = cfg.get("channel_blacklist", [])
@@ -331,7 +364,9 @@ def is_hd(item, cfg):
 def build(cfg, do_probe=True):
     t_start = time.monotonic()
     channels = defaultdict(list)
-    seen_urls = set()
+    url_owner = {}
+    pins = {k.lower(): v for k, v in cfg.get("url_owner_pins", {}).items()}
+    hints = {k.lower(): v for k, v in cfg.get("url_channel_hints", {}).items()}
     stats = {"sources": {}, "raw_entries": 0, "filtered_out": 0, "unique_candidates": 0}
 
     for src in cfg["sources"]:
@@ -348,12 +383,28 @@ def build(cfg, do_probe=True):
             if not pass_filter(e, cfg):
                 stats["filtered_out"] += 1
                 continue
-            canonical, q = normalize(e["display"] or e["attrs"].get("tvg-name"))
-            url_key = re.sub(r"^https?://", "", e["url"], flags=re.I).lower()
-            key = (canonical, url_key)
-            if key in seen_urls:
+            referer = referer_from_vlc(e["vlc"])
+            if referer:
+                # txt 格式无法携带 Referer，电视端会请求被拒，直接剔除需特殊请求头的流
+                stats["filtered_out"] += 1
                 continue
-            seen_urls.add(key)
+            canonical, q = canonical_name(e["display"] or e["attrs"].get("tvg-name"), cfg)
+            ukey = url_key(e["url"])
+            # 先查地址归属钉死表（如 G_SHANXI-HQ 实际是陕西卫视）
+            forced = next((v for k, v in pins.items() if k in ukey), None)
+            if forced:
+                canonical = forced
+            else:
+                # 地址中的拼音线索与上游频道名冲突时，以上游真实流为准
+                expected = next((v for k, v in hints.items() if k in ukey), None)
+                if expected and canonical != expected:
+                    stats["filtered_out"] += 1
+                    continue
+            # 全局去重：同一路流只允许归属一个频道，避免山西/陕西这类跨频道串台
+            if ukey in url_owner and url_owner[ukey] != canonical:
+                stats["filtered_out"] += 1
+                continue
+            url_owner[ukey] = canonical
             hint_h = hint_resolution(e)
             channels[canonical].append({
                 "url": e["url"],
@@ -368,8 +419,27 @@ def build(cfg, do_probe=True):
                          - (400 if hint_h == 1080 else 150 if hint_h == 720 else 0)
                          + (0 if e["url"].startswith("https://") else 60),
             })
+    # 人工抓帧核验过的正确地址置顶，防止上游再次标错（如山西/陕西、CCTV14）
+    for canonical, urls in cfg.get("verified_urls", {}).items():
+        by_ukey = {url_key(it["url"]): it for it in channels[canonical]}
+        for idx, u in enumerate(urls):
+            ukey = url_key(u)
+            url_owner[ukey] = canonical
+            item = by_ukey.get(ukey)
+            if item is not None:
+                # 上游已存在该地址：升级为核验源，置顶且免探测失败剔除
+                item.update({"source": "verified", "referer": None, "score": -10000 + idx,
+                             "hint_height": 1080, "max_candidates": cfg["max_candidates_per_channel"]})
+            else:
+                item = {
+                    "url": u, "referer": None, "source": "verified", "priority": -1,
+                    "max_candidates": cfg["max_candidates_per_channel"], "delay_hint": 100,
+                    "quality": 0, "hint_height": 1080, "score": -10000 + idx,
+                }
+                channels[canonical].append(item)
+                by_ukey[ukey] = item
     stats["unique_candidates"] = sum(len(v) for v in channels.values())
-    log(f"过滤后得到 {len(channels)} 个大陆频道，{stats['unique_candidates']} 条候选线路")
+    log(f"过滤后得到 {len(channels)} 个大陆频道，{stats['unique_candidates']} 条候选线路（全局去重后 {len(url_owner)} 条独立流）")
 
     # 按来源分别限定候选数量，再合并取前 N 条实测
     to_probe = {}
@@ -429,10 +499,10 @@ def build(cfg, do_probe=True):
         for it in items:
             ok, elapsed, status, size, width, height, final_url = probe_results.get(
                 (it["url"], it["referer"]), (True, it["delay_hint"], 200, 0, None, None, it["url"]))
-            if ok or not do_probe:
+            if ok or not do_probe or it.get("source") == "verified":
                 cand = {**it, "latency": elapsed, "status": status, "bytes": size,
                         "width": width, "height": height, "out_url": final_url}
-                if is_hd(cand, cfg):
+                if it.get("source") == "verified" or is_hd(cand, cfg):
                     valid.append(cand)
                     if height is not None:
                         verified += 1
@@ -445,11 +515,22 @@ def build(cfg, do_probe=True):
             if m is None:
                 m = x.get("hint_height")
             tier = heights.index(m) if m in heights else len(heights)
+            # 人工抓帧核验过的地址固定置顶，不受上游探测波动影响
+            if x.get("source") == "verified":
+                return (-1, 0, x["latency"], x["quality"])
             return (tier, 0 if x.get("height") is not None else 1, x["latency"], x["quality"])
 
         valid.sort(key=rank)
         if valid:
-            result[name] = valid[:cfg["max_urls_per_channel"]]
+            # 频道内也按去协议指纹去重，避免 http/https 同路流占掉备用位
+            seen_ch, dedup = set(), []
+            for x in valid:
+                k = url_key(x.get("out_url") or x["url"])
+                if k in seen_ch:
+                    continue
+                seen_ch.add(k)
+                dedup.append(x)
+            result[name] = dedup[:cfg["max_urls_per_channel"]]
     result = dict(sorted(result.items(), key=lambda kv: ({"央视频道": 0, "省级卫视": 1, "地方台": 2, "国内其他": 3}[classify(kv[0])], channel_sort_key(kv[0]))))
 
     out_dir = os.path.join(BASE_DIR, cfg["output_dir"])
@@ -484,40 +565,44 @@ def write_outputs(result, cfg, out_dir):
     epg_url = cfg["epg_url"]
     logo_base = cfg["logo_base"]
     head = f'#EXTM3U x-tvg-url="{epg_url}" url-tvg="{epg_url}"'
-    m3u_lines = [head]  # 合并版：一个频道一条 #EXTINF，下面挂多条线路
-    flat_lines = [head]  # 兼容版：一条线路一条 #EXTINF（VLC / PotPlayer / iptv-api）
+    m3u_lines = [head]
+    flat_lines = [head]
     txt_lines = []
     demo_lines = []
-    cur_group = None
-    merge = bool(cfg.get("merge_sources", True))
 
-    for name, items in result.items():
-        group = classify(name)
-        disp = display_name(name)
-        logo = logo_base + urllib.parse.quote(name) + ".png"
-        extinf = (f'#EXTINF:-1 tvg-id="{name}" tvg-name="{name}" tvg-logo="{logo}" '
-                  f'group-title="{group}",{disp}')
-        if group != cur_group:
-            txt_lines.append(f"{group},#genre#")
-            demo_lines.append(f"{group},#genre#")
-            cur_group = group
-        urls = []
-        if merge:
-            m3u_lines.append(extinf)
-        for it in items:
-            u = it.get("out_url") or it["url"]
-            urls.append(u)
-            vlc_ref = f"#EXTVLCOPT:http-referrer={it['referer']}" if it["referer"] else None
-            if not merge:
+    # 顶部「常看频道」：按配置顺序把常看台复制置顶，原分类分组保持不变
+    by_display = {display_name(k): k for k in result}
+    fav_items = []
+    for key in cfg.get("favorite_channels", []):
+        k = key if key in result else by_display.get(key)
+        if k and k not in [x[0] for x in fav_items]:
+            fav_items.append((k, result[k]))
+
+    groups = [("常看频道", fav_items)] + [
+        (g, [(k, result[k]) for k in result if classify(k) == g])
+        for g in ("央视频道", "省级卫视", "地方台", "国内其他")
+    ]
+
+    for group, channels_in_group in groups:
+        if not channels_in_group:
+            continue
+        txt_lines.append(f"{group},#genre#")
+        demo_lines.append(f"{group},#genre#")
+        for name, items in channels_in_group:
+            disp = display_name(name)
+            logo = logo_base + urllib.parse.quote(name) + ".png"
+            extinf = (f'#EXTINF:-1 tvg-id="{name}" tvg-name="{name}" tvg-logo="{logo}" '
+                      f'group-title="{group}",{disp}')
+            for it in items:
+                u = it.get("out_url") or it["url"]
+                # m3u 标准「一条 #EXTINF 对一条地址」，影视仓按同名自动合并备用源
                 m3u_lines.append(extinf)
-            flat_lines.append(extinf)
-            if vlc_ref:
-                m3u_lines.append(vlc_ref)
-                flat_lines.append(vlc_ref)
-            m3u_lines.append(u)
-            flat_lines.append(u)
-        txt_lines.append(disp + "," + "#".join(urls))
-        demo_lines.append(name)
+                flat_lines.append(extinf)
+                m3u_lines.append(u)
+                flat_lines.append(u)
+                # txt 同名多行（影视仓标准多备用源格式），不用 # 拼接，避免被当成 URL 片段
+                txt_lines.append(disp + "," + u)
+            demo_lines.append(name)
 
     m3u_path = os.path.join(out_dir, "china.m3u")
     with open(m3u_path, "w", encoding="utf-8-sig", newline="\n") as f:
